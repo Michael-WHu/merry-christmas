@@ -1,18 +1,29 @@
 (function(){
 var ac=null,master=null,on=false,muted=false,timer=null,bar=0,nextT=0,started=false;
-var EIGHTH=.34;
-var F={C3:130.81,D3:146.83,E3:164.81,F3:174.61,G3:196,A3:220,B3:246.94,C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,G2:98,F2:87.31,C2:65.41};
-/* Silent Night (traditional, public domain), 6/8, lengths in eighth notes */
-var M=[
+function fq(n){var m=/^([A-G])(b|#)?(\d)$/.exec(n);var off={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);return 440*Math.pow(2,((12*(+m[3]+1)+off)-69)/12);}
+var CHORD={C:['C3','G3','E4'],G:['G2','D3','B3'],F:['F2','C3','A3']};
+/* traditional public-domain carols, lengths in eighth notes */
+var SONGS=[
+{e:.34,len:6,ch:'CCCCGGCCFCCCFCCCGGCCCGCC'.split(''),bars:[
  [['G4',3],['A4',1],['G4',2]],[['E4',6]],[['G4',3],['A4',1],['G4',2]],[['E4',6]],
  [['D5',4],['D5',2]],[['B4',6]],[['C5',4],['C5',2]],[['G4',6]],
  [['A4',4],['A4',2]],[['C5',3],['B4',1],['A4',2]],[['G4',3],['A4',1],['G4',2]],[['E4',6]],
  [['A4',4],['A4',2]],[['C5',3],['B4',1],['A4',2]],[['G4',3],['A4',1],['G4',2]],[['E4',6]],
  [['D5',4],['D5',2]],[['F5',3],['D5',1],['B4',2]],[['C5',6]],[['E5',6]],
- [['C5',3],['G4',2],['E4',1]],[['G4',3],['F4',2],['D4',1]],[['C4',6]],[['C4',6]]
+ [['C5',3],['G4',2],['E4',1]],[['G4',3],['F4',2],['D4',1]],[['C4',6]],[['C4',6]]]},
+{e:.21,len:8,ch:'CCCCFCGGCCCCFCGC'.split(''),bars:[
+ [['E4',2],['E4',2],['E4',4]],[['E4',2],['E4',2],['E4',4]],[['E4',2],['G4',2],['C4',3],['D4',1]],[['E4',8]],
+ [['F4',2],['F4',2],['F4',3],['F4',1]],[['F4',2],['E4',2],['E4',2],['E4',1],['E4',1]],[['E4',2],['D4',2],['D4',2],['E4',2]],[['D4',4],['G4',4]],
+ [['E4',2],['E4',2],['E4',4]],[['E4',2],['E4',2],['E4',4]],[['E4',2],['G4',2],['C4',3],['D4',1]],[['E4',8]],
+ [['F4',2],['F4',2],['F4',3],['F4',1]],[['F4',2],['E4',2],['E4',2],['E4',1],['E4',1]],[['G4',2],['G4',2],['F4',2],['D4',2]],[['C4',8]]]},
+{e:.3,len:6,ch:'CCFGGCFGC'.split(''),bars:[
+ [['R',4],['G4',2]],
+ [['C5',2],['C5',1],['D5',1],['C5',1],['B4',1]],[['A4',2],['A4',2],['A4',2]],
+ [['D5',2],['D5',1],['E5',1],['D5',1],['C5',1]],[['B4',2],['G4',2],['G4',2]],
+ [['E5',2],['E5',1],['F5',1],['E5',1],['D5',1]],[['C5',2],['A4',2],['G4',1],['G4',1]],
+ [['A4',2],['D5',2],['B4',2]],[['C5',6]]]}
 ];
-var CH=['C','C','C','C','G','G','C','C','F','C','C','C','F','C','C','C','G','G','C','C','C','G','C','C'];
-var CHORD={C:['C3','G3','E4'],G:['G2','D3','B3'],F:['F2','C3','A3']};
+var si=0;
 function ensure(){
   if(ac)return;
   try{
@@ -31,13 +42,16 @@ function note(f,t,len,vol){
   o.start(t);o2.start(t);o.stop(t+2.4);o2.stop(t+2.4);
 }
 function playBar(){
-  var m=M[bar%M.length],t=nextT,e=0,i;
-  for(i=0;i<m.length;i++){note(F[m[i][0]],t+e*EIGHTH,m[i][1]*EIGHTH,.2);e+=m[i][1];}
-  var c=CHORD[CH[bar%CH.length]];
-  note(F[c[0]],t,EIGHTH*3,.17);note(F[c[1]],t+EIGHTH*1.5,EIGHTH*2,.08);note(F[c[2]],t+EIGHTH*2.5,EIGHTH*2,.07);
-  note(F[c[0]],t+EIGHTH*3,EIGHTH*3,.12);note(F[c[2]],t+EIGHTH*4.5,EIGHTH*2,.06);
-  nextT+=6*EIGHTH;bar++;
-  if(bar%M.length===0)nextT+=EIGHTH*6;
+  var S=SONGS[si],E=S.e,m=S.bars[bar],t=nextT,e=0,i,c=CHORD[S.ch[bar]];
+  for(i=0;i<m.length;i++){if(m[i][0]!=='R')note(fq(m[i][0]),t+e*E,m[i][1]*E,.2);e+=m[i][1];}
+  if(S.len===6){
+    note(fq(c[0]),t,E*3,.17);note(fq(c[1]),t+E*1.5,E*2,.08);note(fq(c[2]),t+E*2.5,E*2,.07);
+    note(fq(c[0]),t+E*3,E*3,.12);note(fq(c[2]),t+E*4.5,E*2,.06);
+  }else{
+    note(fq(c[0]),t,E*3,.17);note(fq(c[1]),t+E*2,E*2,.08);note(fq(c[2]),t+E*4,E*2,.07);note(fq(c[1]),t+E*6,E*2,.07);
+  }
+  nextT+=S.len*E;bar++;
+  if(bar>=S.bars.length){bar=0;si=(si+1)%SONGS.length;nextT+=.9;}
 }
 function tick(){
   if(!on||!ac)return;
